@@ -1,14 +1,18 @@
 #include <stdio.h>
+#include <string.h>
+#include <stdbool.h>
 
-typedef enum {
+typedef enum
+{
     NUM,
     MUL,
     SUB,
     ADD,
-    DIV
+    DIV,
+    EOI // End of input
 } token_type;
 
-typedef struct 
+typedef struct
 {
     token_type type;
     char *value;
