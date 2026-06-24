@@ -1,10 +1,5 @@
 #include "calculator.h"
 
-void token_to_string(token tk)
-{
-    printf("Token {type: %d, value: %s}\n", tk.type, tk.value);
-}
-
 bool is_digit(char c)
 {
     return c >= '0' && c <= '9';
@@ -23,89 +18,162 @@ void skip_whitespace(int *i, char *input)
     }
 }
 
-void tokenize(char *input)
+token tokenize(char *input, int *pos)
 {
-    int i = 0;
     char c;
     token tok;
 
-    while (input[i] != '\0')
+    skip_whitespace(pos, input);
+
+    c = input[*pos];
+
+    switch (c)
     {
-        skip_whitespace(&i, input);
+    case '-':
+        tok.type = SUB;
+        tok.value = "-";
+        (*pos)++;
+        break;
 
-        if (input[i] == '\0')
-            break;
+    case '*':
+        tok.type = MUL;
+        tok.value = "*";
+        (*pos)++;
+        break;
 
-        c = input[i];
+    case '+':
+        tok.type = ADD;
+        tok.value = "+";
+        (*pos)++;
+        break;
 
-        switch (c)
+    case '/':
+        tok.type = DIV;
+        tok.value = "/";
+        (*pos)++;
+        break;
+
+    case '\0':
+        tok.type = EOI;
+        tok.value = NULL;
+        break;
+
+    default:
+        if (is_digit(c))
         {
-        case '-':
-            tok.type = SUB;
-            tok.value = (char *)&c;
-            i++;
-            break;
+            char literal[64];
+            int start = *pos;
 
-        case '*':
-            tok.type = MUL;
-            tok.value = (char *)&c;
-            i++;
-            break;
+            while (input[*pos] != '\0' && is_digit(input[*pos]))
+                (*pos)++;
 
-        case '+':
-            tok.type = ADD;
-            tok.value = (char *)&c;
-            i++;
-            break;
+            int len = *pos - start;
+            strncpy(literal, input + start, len);
+            literal[len] = '\0';
 
-        case '/':
-            tok.type = DIV;
-            tok.value = (char *)&c;
-            i++;
-            break;
+            tok.type = NUM;
+            tok.value = malloc(len + 1);
 
-        case '\0':
-            tok.type = EOI;
-            tok.value = (char *)&c;
-            break;
-
-        default:
-            if (is_digit(c))
+            if (tok.value == NULL)
             {
-                char literal[64];
-                int start = i;
+                // handle allocation failure
 
-                while (input[i] != '\0' && is_digit(input[i]))
-                    i++;
-
-                int len = i - start;
-                strncpy(literal, input + start, len);
-                literal[len] = '\0';
-
-                tok.type = NUM;
-                tok.value = literal;
-
-                token_to_string(tok);
-                continue;
+                tok.type = ERROR;
+                tok.value = NULL;
+                return tok;
             }
-            else
+            strcpy(tok.value, literal);
+            tok.value[len] = '\0';
+
+            return tok;
+        }
+        else
+        {
+            tok.type = ERROR;
+            tok.value = (char *)&c;
+        }
+    }
+
+    return tok;
+}
+
+token *get_token_list(char *input, int *pos)
+{
+    token *tokens = NULL;
+    int count = 0;
+    token tk;
+
+    while ((tk = tokenize(input, pos)).type != EOI)
+    {
+        token *tmp = realloc(tokens, sizeof(token) * (count + 1));
+
+        if (tmp == NULL)
+        {
+            // free memory if realloc fails
+            for (int i = 0; tokens[i].type != EOI; i++)
             {
-                printf("Error: Invalid character '%c' at position %d\n", c, i);
-                return;
+                free(tokens[i].value);
             }
+
+            free(tokens);
+            return NULL;
         }
 
-        token_to_string(tok);
+        tokens = tmp;
+        tokens[count++] = tk;
     }
+
+    // Add the EOI token at the end
+    token *tmp = realloc(tokens, sizeof(token) * (count + 1));
+
+    if (tmp == NULL)
+    {
+        // free memory if realloc fails
+        for (int i = 0; tokens[i].type != EOI; i++)
+        {
+            free(tokens[i].value);
+        }
+
+        free(tokens);
+        return NULL;
+    }
+
+    tokens = tmp;
+    tokens[count++] = (token){EOI, NULL};
+
+    int i = 0;
+
+    while (tokens[i].type != EOI)
+    {
+        printf("Token: %s, Type: %d\n", tokens[i].value, tokens[i].type);
+        i++;
+    }
+    return tokens;
 }
 
 int main()
 {
     char input[256];
     fgets(input, sizeof(input), stdin);
+
     input[strcspn(input, "\n")] = '\0';
+    printf("%s\n", input);
 
-    tokenize(input);
+    token *tokens = get_token_list(input, &(int){0});
 
-    return 0;
+    // Print test
+    int i = 0;
+
+    while (tokens[i].type != EOI)
+    {
+        printf("Token: %s, Type: %d\n", tokens[i].value, tokens[i].type);
+        i++;
+    }
+
+    if (tokens == NULL)
+    {
+        return 0;
+    }
+
+    free(tokens);
 }
