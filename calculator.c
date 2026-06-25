@@ -141,14 +141,30 @@ token *get_token_list(char *input, int *pos)
     tokens = tmp;
     tokens[count++] = (token){EOI, NULL};
 
-    int i = 0;
-
-    while (tokens[i].type != EOI)
-    {
-        printf("Token: %s, Type: %d\n", tokens[i].value, tokens[i].type);
-        i++;
-    }
     return tokens;
+}
+
+int evaluate(int left, char operator, int right)
+{
+
+    switch (operator)
+    {
+    case '-':
+        return left - right;
+        break;
+    case '+':
+        return left + right;
+        break;
+    case '*':
+        return left * right;
+        break;
+    case '/':
+        return left / right;
+        break;
+
+    default:
+        break;
+    }
 }
 
 int main()
@@ -157,22 +173,48 @@ int main()
     fgets(input, sizeof(input), stdin);
 
     input[strcspn(input, "\n")] = '\0';
-    printf("%s\n", input);
 
     token *tokens = get_token_list(input, &(int){0});
 
-    // Print test
     int i = 0;
+    int res;
 
-    while (tokens[i].type != EOI)
+    if (tokens[i].type == NUM)
     {
-        printf("Token: %s, Type: %d\n", tokens[i].value, tokens[i].type);
-        i++;
-    }
+        int left = atoi(tokens[i].value);
+        if (tokens[i].type != NUM)
+        {
+            printf("Something happened while trying to solve your calculation, left");
+            return 0;
+        }
 
-    if (tokens == NULL)
-    {
-        return 0;
+        while (tokens[i].type != EOI)
+        {
+            i++;
+
+            if (tokens[i].type == EOI)
+                break;
+
+            char *operator = tokens[i].value;
+
+            if (tokens[i].type != MUL && tokens[i].type != ADD && tokens[i].type != SUB && tokens[i].type != DIV)
+            {
+                printf("Something happened while i was trying to solve your calculation, op %s", tokens[i].value);
+                return 0;
+            }
+
+            i++;
+            int right = atoi(tokens[i].value);
+
+            if (tokens[i].type != NUM)
+            {
+                printf("Something happened while trying to solve your calculation, right");
+                return 0;
+            }
+
+            left = evaluate(left, operator[0], right);
+        }
+        printf("%d\n", left);
     }
 
     free(tokens);
